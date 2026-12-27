@@ -22,8 +22,15 @@ use super::{
     ToggleCursor, ViewColumns, ViewDetails, ViewMode, preview, spawn_thread,
 };
 use crate::press_guard::is_double_click;
-use crate::settings::Density;
+use crate::settings::{Density, SettingsStore};
 use crate::theme;
+
+/// Where text typed with the file list focused goes, including input method commits.
+#[derive(Clone, Copy)]
+pub(super) enum ListTyping {
+    Filter,
+    Jump,
+}
 
 /// What letting go of a press on a selected item does to the selection, unless it was dragged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -666,7 +673,6 @@ impl Explorer {
             self.search_check_all(false);
         } else if !self.query.is_empty() || self.search.mode {
             self.reset_filter(cx);
-            self.resolve_cursor();
         } else {
             self.selection.clear();
             self.drop_level_pick();
@@ -1335,8 +1341,25 @@ impl Explorer {
         }
     }
 
-    /// Type-to-select in the list. Disabled while filtering or searching, where keys go to the
-    /// filter box.
+    /// Keep Quick Look's keyboard in the list. A folder filter can start before the first
+    /// listing arrives, or continue after Down put the keyboard back on the results.
+    pub(super) fn list_typing(&self, cx: &App) -> Option<ListTyping> {
+        if self.search.mode
+            || self.confirm_dialog.is_open()
+            || self.renaming.is_some()
+            || self.context_menu.open.is_some()
+        {
+            return None;
+        }
+        if !self.quick_look.open
+            && SettingsStore::try_global(cx).is_some_and(|s| s.read(cx).settings.filter_on_type)
+        {
+            return (self.model.is_some() || self.pending.is_some()).then_some(ListTyping::Filter);
+        }
+        (self.model.is_some() && !self.is_filtering()).then_some(ListTyping::Jump)
+    }
+
+    /// Printable keys in the file list, after its shortcuts.
     pub(super) fn on_list_key_down(
         &mut self,
         event: &KeyDownEvent,
@@ -1387,28 +1410,29 @@ impl Explorer {
         }
         // Taken here, the key is stopped, so Windows doesn't also make it a character for the
         // list's input method handler (`list_ime.rs`): a letter counts once.
-        if self.type_ahead(text, event.is_held, cx) {
+        if let Some(mode) = self.list_typing(cx) {
+            self.type_in_list(mode, text, event.is_held, window, cx);
             cx.stop_propagation();
         }
     }
 
-    /// Type-to-select with `text`, typed or committed by an input method (`list_ime.rs`). When no
-    /// name matches, the system's default sound says so, as in File Explorer (#1693), unless
-    /// `quiet` (the repeats of a held key). False when the list takes no type-ahead now: Space
-    /// outside a name being typed, searching or filtering (the keys go to the search box), nothing
-    /// listed.
-    pub(super) fn type_ahead(&mut self, text: &str, quiet: bool, cx: &mut Context<Self>) -> bool {
-        // Space starts no type-ahead: it is the Quick Look command's key (`space_preview_action`)
-        // or selects (`on_list_key_down`). Inside a name being typed it is a letter.
-        if text == " " && !self.typeahead.is_typing(Instant::now()) {
-            return false;
-        }
-        if self.search.mode || self.is_filtering() {
-            return false;
+    /// Typed or committed text. Only type-to-select beeps on a miss (#1693), and never
+    /// for the repeats of a held key or an Alt code.
+    pub(super) fn type_in_list(
+        &mut self,
+        mode: ListTyping,
+        text: &str,
+        quiet: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if matches!(mode, ListTyping::Filter) {
+            self.type_in_filter(text, window, cx);
+            return;
         }
         // The list on screen, so a match inside an expanded folder lands on its own row.
         let Some(list) = self.view() else {
-            return false;
+            return;
         };
         let found = self
             .typeahead
@@ -1418,6 +1442,5 @@ impl Explorer {
         } else if !quiet {
             self.services.shell.beep();
         }
-        true
     }
 }

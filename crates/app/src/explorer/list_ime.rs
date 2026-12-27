@@ -2,15 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Input method text in the file list: type-ahead in Chinese, Japanese or Korean, as in File
-//! Explorer. While the list has the keyboard it takes text input, so an input method composes
-//! there; what it composes shows in a small box under the cursor item and selects nothing, and
-//! the text it commits goes to the type-ahead as typed letters do (`Explorer::type_ahead`).
+//! Input method text in the file list. While the list has the keyboard, what an input method
+//! composes shows in a small box under the cursor item. Only committed text filters the folder
+//! or selects a name, just as typed letters do (`Explorer::type_in_list`).
 //!
 //! Keys the list binds keep working: an input method passes them through while nothing is being
 //! composed. A letter typed without one is taken by `on_list_key_down`, which stops the key, so
 //! Windows never turns it into a character for this handler too; only a key the list leaves
-//! (a letter typed with AltGr) reaches the type-ahead from here.
+//! (a letter typed with AltGr) reaches the list from here.
 
 use std::cell::Cell;
 use std::ops::Range;
@@ -22,6 +21,7 @@ use gpui::{
 };
 
 use super::Explorer;
+use super::selection::ListTyping;
 use crate::theme;
 
 /// The composition under way in the list, and where the list and its cursor item were drawn.
@@ -88,16 +88,6 @@ fn utf16_len(text: &str) -> usize {
 }
 
 impl Explorer {
-    /// Whether the list takes an input method's text now: where typed letters do type-ahead.
-    /// Not while searching or filtering (the keys go to the search box) nor under a dialog over
-    /// the list; there the input method stays off in the list, as before.
-    fn takes_composed_text(&self) -> bool {
-        self.model.is_some()
-            && !self.search.mode
-            && !self.is_filtering()
-            && !self.confirm_dialog.is_open()
-    }
-
     /// A probe in the cursor item that notes where it is drawn, for the composition box and the
     /// input method's candidate window. Only drawn while the list has the keyboard.
     pub(super) fn ime_anchor_probe(&self) -> AnyElement {
@@ -211,8 +201,7 @@ impl EntityInputHandler for Explorer {
         }
     }
 
-    /// Committed text (or a character Windows made of a key the list left): the type-ahead,
-    /// as for typed letters.
+    /// Committed text or a character Windows made of a key the list left.
     fn replace_text_in_range(
         &mut self,
         _range: Option<Range<usize>>,
@@ -225,7 +214,16 @@ impl EntityInputHandler for Explorer {
         }
         // As for a key: none between the clicks and the rename (#89).
         self.press.rename_wait = None;
-        if text.is_empty() || text.chars().any(char::is_control) || !self.takes_composed_text() {
+        if text.is_empty() || text.chars().any(char::is_control) {
+            return;
+        }
+        let Some(mode) = self.list_typing(cx) else {
+            return;
+        };
+        // Alt+Left sent as the number pad's 4 can produce a stray character on Alt release
+        // (#2719). Don't open a filter for it or beep when jumping by name.
+        let alt_code = window.text_is_alt_code();
+        if alt_code && matches!(mode, ListTyping::Filter) {
             return;
         }
         // A space that comes as a character rather than a key: remote desktop tools send what is
@@ -261,11 +259,7 @@ impl EntityInputHandler for Explorer {
             });
             return;
         }
-        // Alt let go after keys of the number pad makes a character of its own, which nobody may
-        // have meant to type (Alt+Left sent as the pad's 4): no sound says that nothing is named
-        // so (#2719).
-        let quiet = repeated || window.text_is_alt_code();
-        self.type_ahead(text, quiet, cx);
+        self.type_in_list(mode, text, repeated || alt_code, window, cx);
     }
 
     /// Text being composed: shown, and nothing is selected until it is committed.
@@ -279,7 +273,7 @@ impl EntityInputHandler for Explorer {
     ) {
         // The keys composing it are a key press each: none between the clicks and the rename.
         self.press.rename_wait = None;
-        if !self.takes_composed_text() {
+        if self.list_typing(cx).is_none() {
             return;
         }
         new_text.clone_into(&mut self.list_ime.marked);
@@ -311,9 +305,8 @@ impl EntityInputHandler for Explorer {
         None
     }
 
-    /// Off where the list takes no type-ahead: the input method is off there too.
-    fn accepts_text_input(&self, _window: &mut Window, _cx: &mut Context<Self>) -> bool {
-        self.takes_composed_text()
+    fn accepts_text_input(&self, _window: &mut Window, cx: &mut Context<Self>) -> bool {
+        self.list_typing(cx).is_some()
     }
 }
 

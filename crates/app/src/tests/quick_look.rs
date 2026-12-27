@@ -395,6 +395,7 @@ fn space_selects_once_quick_look_has_another_key(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("space");
     assert_eq!(selected(cx), ["a.txt"], "where the keyboard was");
     assert!(!view.update(cx, |v, _| v.quick_look.open));
+    super::listing::jump_by_name(cx);
     cx.simulate_keystrokes("b space t");
     assert_eq!(selected(cx), ["b two.txt"]);
 }

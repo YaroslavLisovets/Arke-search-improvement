@@ -266,9 +266,10 @@ fn space_opens_quick_look_with_text_preview(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("escape");
     assert!(!view.update(cx, |v, _| v.quick_look.open));
     assert_eq!(view.update(cx, |v, _| selected_names(v)), ["b.bin"]);
-    // During type-to-select, space is part of the name.
+    // While typing a filter, space is part of the query.
     cx.simulate_keystrokes("a space");
     assert!(!view.update(cx, |v, _| v.quick_look.open));
+    assert_eq!(view.update(cx, |v, _| v.query.clone()), "a ");
 }
 
 /// The Markdown preview draws the pictures given by a path inside the file's own folder, and no

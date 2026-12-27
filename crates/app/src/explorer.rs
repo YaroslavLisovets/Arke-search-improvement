@@ -1234,7 +1234,7 @@ pub(crate) struct Explorer {
     /// The "this PC" query against the index (`scope.rs` keeps it).
     pc_query: scope::PcQuery,
     typeahead: TypeAhead,
-    /// An input method composing in the list, for the type-ahead (`list_ime.rs` keeps it).
+    /// An input method composing in the list, before filtering or jumping to a name.
     list_ime: list_ime::ListIme,
     pub(crate) view_mode: ViewMode,
     /// The Icons view's icon size and its zoom (`icons.rs` keeps them); the photo wall's picture

@@ -242,7 +242,6 @@ fn each_pane_keeps_its_own_filter(cx: &mut TestAppContext) {
     let right = split(&ws, &left, cx);
     left.update(cx, |_, cx| cx.emit(ExplorerEvent::Activated));
     settle(cx);
-    cx.dispatch_action(FocusFilter);
     cx.simulate_input("qu");
     settle(cx);
     assert!(searching(cx, &left));

@@ -6,6 +6,115 @@
 
 use super::*;
 
+/// Exercise the optional File Explorer behavior, including the timed type-ahead buffer.
+pub(super) fn jump_by_name(cx: &mut VisualTestContext) {
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx)
+            .update(cx, |s, cx| s.update(|st| st.filter_on_type = false, cx));
+    });
+}
+
+#[gpui::test]
+fn typing_in_the_list_filters_this_folder(cx: &mut TestAppContext) {
+    use crate::explorer::scope::Scope;
+    let fs = FakeFs::new();
+    fs.insert_dir(
+        r"C:\filter",
+        vec![dir("reports"), file("airport.txt", 1), file("notes.txt", 1)],
+    );
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\filter");
+    wait_until(cx, &view, "load", loaded(r"C:\filter"));
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(|st| st.search_default = Scope::Computer, cx)
+        });
+    });
+
+    cx.simulate_keystrokes("p");
+    assert!(super::search::in_search_box(cx));
+    view.update(cx, |v, _| {
+        assert_eq!(v.scope(), Scope::Here);
+        assert_eq!(v.query, "p");
+        assert_eq!(view_names(v), ["reports", "airport.txt"]);
+    });
+    cx.simulate_keystrokes("o r t s");
+    assert_eq!(view.update(cx, |v, _| view_names(v)), ["reports"]);
+    cx.simulate_keystrokes("backspace");
+    assert_eq!(
+        view.update(cx, |v, _| view_names(v)),
+        ["reports", "airport.txt"]
+    );
+
+    // Down takes the keyboard to the list. More typing continues the same filter.
+    cx.simulate_keystrokes("down down");
+    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["airport.txt"]);
+    cx.simulate_keystrokes("s");
+    view.update(cx, |v, _| {
+        assert_eq!(v.query, "ports");
+        assert!(v.selection.is_empty());
+        assert_eq!(view_names(v), ["reports"]);
+    });
+    cx.simulate_keystrokes("escape");
+    assert!(!super::search::in_search_box(cx));
+    assert_eq!(view.update(cx, |v, _| view_names(v).len()), 3);
+    cx.simulate_keystrokes("end n o escape");
+    assert_eq!(
+        view.update(cx, |v, _| selected_name(v)).as_deref(),
+        Some("notes.txt")
+    );
+    cx.simulate_keystrokes("p o r t ctrl-z");
+    assert!(
+        view.update(cx, |v, _| v.query.is_empty()),
+        "undo includes the first key"
+    );
+}
+
+#[gpui::test]
+fn typing_filters_while_the_folder_loads_and_enter_opens_the_match(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\root", vec![dir("docs"), file("other.txt", 1)]);
+    fs.insert_dir(r"C:\root\docs", vec![file("inner.txt", 1)]);
+    fs.hang(r"C:\root");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\root");
+    cx.simulate_keystrokes("d o c");
+    fs.release_all();
+    wait_until(cx, &view, "root", loaded(r"C:\root"));
+    assert_eq!(view.update(cx, |v, _| view_names(v)), ["docs"]);
+    cx.simulate_keystrokes("enter");
+    wait_until(cx, &view, "docs", loaded(r"C:\root\docs"));
+    view.update(cx, |v, _| {
+        assert!(v.query.is_empty());
+        assert_eq!(view_names(v), ["inner.txt"]);
+    });
+    assert!(!super::search::in_search_box(cx));
+}
+
+#[gpui::test]
+fn committed_text_starts_a_filter(cx: &mut TestAppContext) {
+    use gpui::EntityInputHandler as _;
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\ime", vec![file("文档.txt", 1), file("łódź.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\ime");
+    wait_until(cx, &view, "load", loaded(r"C:\ime"));
+    cx.simulate_alt_code_text("♦");
+    assert!(view.update(cx, |v, _| v.query.is_empty()));
+    cx.update(|window, cx| {
+        view.update(cx, |v, cx| {
+            v.replace_and_mark_text_in_range(None, "wendang", None, window, cx);
+        });
+    });
+    assert!(view.update(cx, |v, _| v.query.is_empty()));
+    cx.simulate_input_method_text("文档", false);
+    assert!(super::search::in_search_box(cx));
+    view.update(cx, |v, _| {
+        assert_eq!(v.query, "文档");
+        assert_eq!(view_names(v), ["文档.txt"]);
+    });
+    cx.simulate_keystrokes("escape ctrl-alt-l->ł");
+    assert_eq!(view.update(cx, |v, _| v.query.clone()), "ł");
+    assert_eq!(view.update(cx, |v, _| view_names(v)), ["łódź.txt"]);
+}
+
 /// A permanently hung network share never blocks the UI: you can navigate elsewhere right away,
 /// and the stale request returning later doesn't overwrite the current view.
 #[gpui::test]
@@ -101,6 +210,7 @@ fn keyboard_navigation_typeahead_and_history(cx: &mut TestAppContext) {
     );
 
     // Type to jump to a matching file.
+    jump_by_name(cx);
     cx.simulate_keystrokes("b r");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
@@ -147,6 +257,7 @@ fn a_typed_letter_counts_once(cx: &mut TestAppContext) {
     );
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\once");
     wait_until(cx, &view, "load", loaded(r"C:\once"));
+    jump_by_name(cx);
     cx.simulate_keystrokes("b");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
@@ -166,6 +277,7 @@ fn a_space_typed_as_a_character_opens_quick_look(cx: &mut TestAppContext) {
     );
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\remote");
     wait_until(cx, &view, "load", loaded(r"C:\remote"));
+    jump_by_name(cx);
     cx.simulate_keystrokes("down");
     let typed = |cx: &mut VisualTestContext, text: &str| {
         cx.update(|window, cx| {
@@ -215,6 +327,7 @@ fn an_input_method_selects_on_commit(cx: &mut TestAppContext) {
     );
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\ime");
     wait_until(cx, &view, "load", loaded(r"C:\ime"));
+    jump_by_name(cx);
     cx.simulate_keystrokes("down");
     assert_eq!(view.update(cx, |v, _| v.cursor), Some(0));
     assert_eq!(
@@ -290,6 +403,7 @@ fn a_character_the_keys_leave_reaches_type_ahead(cx: &mut TestAppContext) {
     );
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\altgr");
     wait_until(cx, &view, "load", loaded(r"C:\altgr"));
+    jump_by_name(cx);
     cx.simulate_keystrokes("ctrl-alt-l->\u{142}");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
@@ -307,6 +421,7 @@ fn a_key_no_name_matches_beeps(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\beep");
     wait_until(cx, &view, "load", loaded(r"C:\beep"));
+    jump_by_name(cx);
     let beeps = || shell.beeps.load(Ordering::Relaxed);
 
     cx.simulate_keystrokes("b");
@@ -354,7 +469,7 @@ fn sorting_happens_in_background_and_keeps_selection(cx: &mut TestAppContext) {
     );
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\s");
     wait_until(cx, &view, "load", loaded(r"C:\s"));
-    cx.simulate_keystrokes("a");
+    cx.simulate_keystrokes("home");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
         Some("a.txt")
@@ -1760,7 +1875,11 @@ fn a_localized_folder_sorts_jumps_and_renames_by_its_shown_name(cx: &mut TestApp
         loaded(r"C:\u")(v) && names(v) == ["Documents", "Alpha", "Beta"]
     });
 
-    // Typing jumps by the shown name.
+    // Both filtering and jumping use the name shown in the list.
+    cx.simulate_input("aar");
+    assert_eq!(view.update(cx, |v, _| view_names(v)), ["Documents"]);
+    cx.simulate_keystrokes("escape");
+    jump_by_name(cx);
     cx.simulate_input("aar");
     cx.run_until_parked();
     assert_eq!(

@@ -2049,7 +2049,7 @@ impl Explorer {
                 cx,
             ))
             .child(Self::render_zoom_capture(cx))
-            // Input method text for the type-ahead, and what is being composed.
+            // Text input for filtering or jumping to a name, and what is being composed.
             .children(self.render_list_ime(focused, cx))
     }
 }

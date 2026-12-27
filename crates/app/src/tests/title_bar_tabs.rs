@@ -288,9 +288,11 @@ fn the_magnifier_starts_on_the_default_scope(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_query_keeps_the_search_box(cx: &mut TestAppContext) {
     let (_ws, view, cx) = open_in_title(cx, 1500., NavPlace::SidebarTop);
-    cx.dispatch_action(FocusFilter);
+    // The box isn't drawn until the list hands it the first character.
     cx.simulate_input("item");
     settle(cx);
+    assert!(searching(cx, &view) && drawn(cx, "path-search-box"));
+    assert_eq!(view.read_with(cx, |v, _| v.query.clone()), "item");
     // Down goes to the list.
     cx.simulate_keystrokes("down");
     settle(cx);

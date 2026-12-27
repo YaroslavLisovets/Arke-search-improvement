@@ -12,7 +12,7 @@ use std::sync::Arc;
 use arke_core::index_query::{Clock, Query};
 use arke_core::service::resort;
 use arke_core::{Entry, Gen, GroupKey, SortColumn, SortSpec};
-use gpui::{Context, Entity, Focusable, ScrollStrategy, Window};
+use gpui::{Context, Entity, EntityInputHandler as _, Focusable, ScrollStrategy, Window};
 
 use super::filters::Filtered;
 use super::{
@@ -427,6 +427,27 @@ impl Explorer {
         }
     }
 
+    /// Start or continue filtering from the list. Even if Ctrl+F would search more widely,
+    /// the first key belongs to this folder. Insert it as ordinary input so it shares the
+    /// box's undo history, condition tokens and live updates with the keys that follow.
+    pub(super) fn type_in_filter(
+        &mut self,
+        text: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.search.waiting.is_some() {
+            self.reset_filter(cx);
+        }
+        self.panel.dismissed = false;
+        self.keep_filter_focus(window, cx);
+        self.filter_input.update(cx, |input, cx| {
+            let end = input.text().len();
+            input.select_range(end..end, cx);
+            input.replace_text_in_range(None, text, window, cx);
+        });
+    }
+
     pub(super) fn on_filter_event(
         &mut self,
         _: &Entity<TextInput>,
@@ -539,8 +560,15 @@ impl Explorer {
             }
             return;
         }
-        self.set_search_mode(false, cx);
-        self.ensure_filtered(cx);
+        if self.search.mode {
+            self.set_search_mode(false, cx);
+        } else {
+            self.ensure_filtered(cx);
+            // A selected match can be at a different index in the full folder.
+            if typed {
+                self.resolve_cursor();
+            }
+        }
     }
 
     /// Input placeholders. They're set at creation, so reset them when the language or search mode

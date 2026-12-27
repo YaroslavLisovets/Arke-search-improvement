@@ -488,6 +488,7 @@ fn slow_second_click_on_the_name_renames(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("a");
     wait(cx);
     assert_eq!(renaming(cx), None, "a key in between");
+    cx.simulate_keystrokes("escape");
 
     // Beside the name, in the same (selected) row.
     cx.simulate_click(gpui::point(a.x + px(420.), a.y), Modifiers::none());
