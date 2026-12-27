@@ -1303,6 +1303,15 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["ctrl+f"])
     .holds(plain!(search_default, |s| s.search_default.label())),
     Row::new(
+        (P::Search, G::SearchTop, 30),
+        "filter-on-type",
+        "settings.filter_on_type",
+        search_page::filter_on_type,
+    )
+    .sub()
+    .words(&["type to select", "type to jump", "typeahead"])
+    .holds(on_off!(filter_on_type)),
+    Row::new(
         (P::Search, G::Index, 5),
         "index-status",
         "settings.index_status",

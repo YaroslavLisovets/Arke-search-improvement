@@ -4307,6 +4307,42 @@ settings.search_default_desc:
   uk: Звідки починається порожнє поле пошуку, незалежно від способу входу в нього
   sk: Odkiaľ začína prázdne vyhľadávacie pole, bez ohľadu na to, ako sa doň dostanete
   cs: Čím začíná prázdné vyhledávací pole, bez ohledu na to, jak se k němu dostanete
+settings.filter_on_type:
+  en: Filter as you type
+  zh-TW: 輸入時篩選
+  zh-CN: 输入时筛选
+  de: Beim Tippen filtern
+  es: Filtrar al escribir
+  pt-BR: Filtrar ao digitar
+  ja: 入力しながら絞り込む
+  ru: Фильтровать при вводе
+  fr: Filtrer pendant la saisie
+  ko: 입력하면서 필터링
+  th: กรองขณะพิมพ์
+  vi: Lọc khi nhập
+  it: Filtra durante la digitazione
+  pl: Filtruj podczas pisania
+  uk: Фільтрувати під час введення
+  sk: Filtrovať pri písaní
+  cs: Filtrovat při psaní
+settings.filter_on_type_desc:
+  en: Type in the file list to filter this folder. Turn off to jump to the first matching name.
+  zh-TW: 在檔案清單中輸入文字可篩選目前的資料夾。關閉後會跳到第一個符合的名稱。
+  zh-CN: 在文件列表中输入文字可筛选当前文件夹。关闭后会跳到第一个匹配的名称。
+  de: Tippen Sie in der Dateiliste, um diesen Ordner zu filtern. Ausgeschaltet springt die Auswahl zum ersten passenden Namen.
+  es: Escribe en la lista de archivos para filtrar esta carpeta. Desactiva esta opción para saltar al primer nombre que coincida.
+  pt-BR: Digite na lista de arquivos para filtrar esta pasta. Desative para ir ao primeiro nome correspondente.
+  ja: ファイル一覧で入力すると、このフォルダーを絞り込みます。オフにすると、最初に一致する名前に移動します。
+  ru: Ввод текста в списке файлов фильтрует текущую папку. Отключите, чтобы переходить к первому совпадению.
+  fr: Saisissez du texte dans la liste des fichiers pour filtrer ce dossier. Désactivez cette option pour passer au premier nom correspondant.
+  ko: 파일 목록에서 입력하면 현재 폴더를 필터링합니다. 끄면 처음 일치하는 이름으로 이동합니다.
+  th: พิมพ์ในรายการไฟล์เพื่อกรองโฟลเดอร์นี้ ปิดเพื่อข้ามไปยังชื่อแรกที่ตรงกัน
+  vi: Nhập trong danh sách tệp để lọc thư mục này. Tắt để chuyển đến tên đầu tiên khớp.
+  it: Digita nell’elenco dei file per filtrare questa cartella. Disattiva per passare al primo nome corrispondente.
+  pl: Pisz na liście plików, aby filtrować ten folder. Wyłącz, aby przejść do pierwszej pasującej nazwy.
+  uk: Вводьте текст у списку файлів, щоб фільтрувати поточну папку. Вимкніть, щоб переходити до першої відповідної назви.
+  sk: Písaním v zozname súborov filtrujete tento priečinok. Po vypnutí prejdete na prvý zodpovedajúci názov.
+  cs: Psaním v seznamu souborů filtrujete tuto složku. Po vypnutí přejdete na první odpovídající název.
 settings.search_history:
   en: "Put what you open first"
   zh-TW: "常用的排前面"

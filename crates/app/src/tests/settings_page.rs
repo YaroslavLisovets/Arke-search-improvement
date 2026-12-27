@@ -430,6 +430,12 @@ fn search_settings_need_search_this_pc(cx: &mut TestAppContext) {
     settings_category(cx, &t!("settings.search"));
     cx.run_until_parked();
     assert!(!settings(cx).global_search, "off by default");
+    // Filtering the file list is local, so its switch is always available.
+    assert!(settings(cx).filter_on_type);
+    let filter = cx.debug_bounds("filter-on-type").unwrap();
+    cx.simulate_click(filter.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert!(!settings(cx).filter_on_type);
     let click_switch = |cx: &mut VisualTestContext| {
         let bounds = cx
             .debug_bounds("search-skip-build")

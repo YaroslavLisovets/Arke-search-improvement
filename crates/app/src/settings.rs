@@ -1111,6 +1111,8 @@ pub(crate) struct Settings {
     pub(crate) external_preview_switch: String,
     /// Where the search box searches when Ctrl+F opens it (#513).
     pub(crate) search_default: crate::explorer::scope::Scope,
+    /// Typing in the file list filters the current folder. Off jumps to a name by prefix.
+    pub(crate) filter_on_type: bool,
     /// Ctrl+T searches the whole PC. Needs an index, off by default.
     pub(crate) global_search: bool,
     /// Global search skips build and package cache folders (`node_modules`, Rust `target`, ...).
@@ -1533,6 +1535,7 @@ impl Default for Settings {
             external_preview: String::new(),
             external_preview_switch: String::new(),
             search_default: crate::explorer::scope::Scope::default(),
+            filter_on_type: true,
             global_search: false,
             search_network: Vec::new(),
             search_network_auto: true,
@@ -4503,6 +4506,7 @@ mod tests {
         let mut s = Settings::default();
         s.toggle_pin(Path::new(r"C:\a"), &[]);
         s.density = Density::Compact;
+        s.filter_on_type = false;
         save(&path, &s).unwrap();
         assert_eq!(load(&path), Some(s.clone()));
         // Old settings files with missing fields get defaults.
@@ -4513,6 +4517,7 @@ mod tests {
         assert!(
             old.show_extensions
                 && old.show_thumbnails
+                && old.filter_on_type
                 && old.keep_running
                 && old.fast_recycle
                 && old.fast_copy,
