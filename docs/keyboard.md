@@ -49,8 +49,12 @@ Moving and selecting:
 | Ctrl+A | Select all. In Quick Look on text or a document: all of its text, which Ctrl+C then copies |
 | Ctrl+numpad plus | Size every column of the Details view to fit its content |
 | Ctrl+Space or Ctrl+Alt+Space | Add or remove the item under the cursor from the selection. Use Ctrl+Alt+Space where Ctrl+Space turns a Chinese input method on and off |
-| Type letters | Jump to the next item whose name starts with what you typed (type-to-jump). When no name does, Windows' default sound plays. Space is part of the name while you are typing. With a Chinese, Japanese or Korean input method, the jump comes when you commit what you composed; the composition shows in a small box under the selected item |
+| Type letters | Filter the current folder in the search box. Press Down to move into the results, Enter to open a match, or Esc to clear the filter. To jump to names by their first letters instead, turn off **Filter as you type** in **Settings › Search** |
 | Esc | Close Quick look if it is open, otherwise clear the filter, otherwise clear the selection |
+
+With an input method, the first composition appears under the selected item. Committing it starts
+the filter or jumps to a name. With **Filter as you type** off, Space counts as part of the name
+while you are typing, and Windows plays its default sound if no name starts with what you typed.
 
 Opening and navigating:
 
@@ -285,7 +289,7 @@ opens the path in the same tab, and Esc goes back to Home.
 
 | Keys | Action |
 | --- | --- |
-| Ctrl+F | Filter or search this folder |
+| Ctrl+F | Focus the search box. An empty box uses the default search scope in Settings › Search |
 | Ctrl+Shift+F | Search this folder and its subfolders |
 | Ctrl+K | Search this PC |
 | (none by default) | Bring Arke forward from any program, with the cursor in Search this PC: set it in Settings › Keyboard shortcuts (needs Ctrl, Alt or Win in the key) |

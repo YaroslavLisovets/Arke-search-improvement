@@ -1,10 +1,14 @@
 # Search syntax
 
-Type in the search box (Ctrl+F). The panel below it picks the scope (this folder, subfolders or the
-whole computer) and the filters; Tab moves into it. Each lists the names that contain the words as
-typed; names that only have their letters in order (`rprt` for `report`) wait under "Similar results"
-until it is opened, and show right away when nothing matches as typed. Start with `'` (`'report`) for
-exact matches only. Filters can also be typed and combined:
+Start typing in the file list to filter the current folder. The search box shows what you type.
+Press Down to move into the results or Esc to clear the filter. To jump to names by their first
+letters instead, turn off **Filter as you type** in **Settings › Search**.
+
+Ctrl+F opens the search box with your default scope when the box is empty. Press Alt+Down to
+choose a scope (this folder, subfolders or the whole computer) and filters in the panel below it.
+Each scope lists names that contain the words as typed. Open "Similar results" to see names that
+contain the letters in order (`rprt` for `report`). These appear automatically when nothing matches
+as typed. Start with `'` (`'report`) for exact matches only. You can also type and combine filters.
 
 | Filter | Example | Meaning |
 | --- | --- | --- |
