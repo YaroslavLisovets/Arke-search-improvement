@@ -26,7 +26,7 @@ fn typing_in_the_list_filters_this_folder(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\filter"));
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.search_default = Scope::Computer, cx)
+            s.update(|st| st.search_default = Scope::Computer, cx);
         });
     });
 
